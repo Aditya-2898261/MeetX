@@ -1,10 +1,11 @@
 import useLocalMedia from "../hooks/useLocalMedia.js";
-import { useEffect } from "react";
-import { useParams } from "react-router-dom";
+import { useEffect, useRef } from "react";
+import { Link,useParams } from "react-router-dom";
 
 function Meeting() {
 
    const { roomId } = useParams();
+   const videoRef = useRef(null);
 
    const {
     streamRef,
@@ -16,14 +17,38 @@ function Meeting() {
 
 
    useEffect( () => {
-    startMedia();
+      startMedia();
 
-    return () => {
-        stopMedia();
-    };
+      return () => {
+         stopMedia();
+      };
    }, [startMedia, stopMedia]);
 
-    return <h1>MeetX Meeting Room id : {roomId}</h1>
+
+   useEffect(() => {
+      if(streamRef.current && videoRef.current){
+         videoRef.current.srcObject = streamRef.current;
+      }
+   }, [isLoading]);
+
+    return (
+      <div>
+         <h1>MeetX Meeting Room id : {roomId}</h1>
+
+         <Link to="/">Leave meeting</Link>
+
+         {isLoading && <p>Connecting camera and microphone...</p>}
+
+         {error && <p role="alert">{error}</p>}
+
+         <video
+            ref={videoRef}
+            autoPlay
+            playsInline
+            muted
+         />
+      </div>
+    );
 }
 
 export default Meeting;
