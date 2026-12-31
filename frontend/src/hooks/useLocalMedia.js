@@ -6,7 +6,9 @@ function useLocalMedia(){
    const activeRequestRef = useRef(null);
    
    const [isLoading, setIsLoading] = useState(false);
+   const [mediaStream, setMediaStream] = useState(null);
    const [error, setError] = useState(null);
+
 
    const startMedia = useCallback(async () => {
 
@@ -18,8 +20,8 @@ function useLocalMedia(){
 
         try{
             const stream = await navigator.mediaDevices.getUserMedia({
-            video:true,
-            audio:true
+             video: true,
+              audio: true
             });
 
             if(request.cancelled || activeRequestRef.current !== request){
@@ -28,6 +30,7 @@ function useLocalMedia(){
             }
 
             streamRef.current = stream;
+            setMediaStream(stream);
         }catch(error){
             if (
                 !request.cancelled &&
@@ -46,6 +49,7 @@ function useLocalMedia(){
         }
    }, []); 
    
+
    const stopMedia = useCallback(() => {
 
       if(activeRequestRef.current){
@@ -60,15 +64,50 @@ function useLocalMedia(){
       }
 
       streamRef.current = null;
+      setMediaStream(null);
       setIsLoading(false);
    },[]);
 
+
+   const toggleCamera = () => {
+        if(!streamRef.current){
+            return;
+        }
+
+        const videoTrack = streamRef.current.getVideoTracks()[0];
+        if(!videoTrack) {
+            return;
+        }
+
+        videoTrack.enabled = !videoTrack.enabled;
+
+        return videoTrack.enabled;
+    }
+
+    const toggleMicroPhone = () => {
+        if(!streamRef.current){
+            return;
+        }
+
+        const audioTrack = streamRef.current.getAudioTracks()[0];
+        if(!audioTrack){
+            return;
+        }
+
+        audioTrack.enabled = !audioTrack.enabled;
+
+        return audioTrack.enabled;
+    };
+
    return {
       streamRef,
+      mediaStream,
       isLoading,
       error,
       startMedia,
-      stopMedia
+      stopMedia,
+      toggleCamera,
+      toggleMicroPhone
    };                                                                                          
 
 }
