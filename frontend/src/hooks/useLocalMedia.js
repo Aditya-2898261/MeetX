@@ -71,12 +71,12 @@ function useLocalMedia(){
 
    const toggleCamera = () => {
         if(!streamRef.current){
-            return;
+            return null;
         }
 
         const videoTrack = streamRef.current.getVideoTracks()[0];
         if(!videoTrack) {
-            return;
+            return null;
         }
 
         videoTrack.enabled = !videoTrack.enabled;
@@ -86,12 +86,12 @@ function useLocalMedia(){
 
     const toggleMicroPhone = () => {
         if(!streamRef.current){
-            return;
+            return null;
         }
 
         const audioTrack = streamRef.current.getAudioTracks()[0];
         if(!audioTrack){
-            return;
+            return null;
         }
 
         audioTrack.enabled = !audioTrack.enabled;

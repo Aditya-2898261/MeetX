@@ -1,17 +1,25 @@
+import "../App.css";
 import useLocalMedia from "../hooks/useLocalMedia.js";
 import { useEffect, useRef, useState } from "react";
-import { Link,useParams } from "react-router-dom";
+import { Link,useParams,useNavigate } from "react-router-dom";
 
 function Meeting() {
 
+   const navigate = useNavigate();
    const { roomId } = useParams();
    const videoRef = useRef(null);
+
+
+   const [meetingPhase, setMeetingPhase] = useState("pre-join");
 
    const [isCameraOn, setIsCameraOn] = useState(false);
    const [isMicrophoneOn, setIsMicrophoneOn] = useState(false);
 
+   const handleJoinMeeting = () => {
+      setMeetingPhase("active");
+   };
+
    const {
-    streamRef,
     mediaStream,
     isLoading,
     error,
@@ -32,8 +40,8 @@ function Meeting() {
 
 
    useEffect(() => {
-      if(streamRef.current && videoRef.current){
-         videoRef.current.srcObject = streamRef.current;
+      if(videoRef.current){
+         videoRef.current.srcObject = mediaStream;
       }
    }, [mediaStream]);
 
@@ -56,20 +64,43 @@ function Meeting() {
       <div>
          <h1>MeetX Meeting Room id : {roomId}</h1>
 
-         <Link to="/">Leave meeting</Link>
+         {meetingPhase === "pre-join" && (
+            <Link to="/">Cancel</Link>
+         )}
 
-         {isLoading && <p>Connecting camera and microphone...</p>}
+         <div className="video-tile">
 
-         {error && <p role="alert">{error}</p>}
+            {error && !isLoading && (
+               <div className="camera-off">
+                  <div>
+                        <p>Camera and microphone unavailable</p>
+                        <button onClick={startMedia}>
+                           Retry
+                        </button>
+                  </div>
+               </div>
+            )}
+            {isLoading && (
+               <div className="camera-off">
+                     Connecting camera and microphone...
+               </div>
+            )}
+            <video
+               ref={videoRef}
+               autoPlay
+               playsInline
+               muted
+               style={{ display: isCameraOn ? "block" : "none" }}
+            />
+            {!isCameraOn && mediaStream && (
+               <div className="camera-off">
+                     Camera is off
+               </div>
+            )}
 
-         <video
-            ref={videoRef}
-            autoPlay
-            playsInline
-            muted
-         />
+         </div>
 
-         <button disabled={isLoading || !streamRef.current}
+         <button disabled={isLoading || !mediaStream}
                   onClick={() => {
                      const newState = toggleCamera();
                      if(newState !== null){
@@ -80,7 +111,7 @@ function Meeting() {
                   {isCameraOn ? "Turn Camera Off" : "Turn Camera On"}
          </button>
 
-         <button disabled={isLoading || !streamRef.current}
+         <button disabled={isLoading || !mediaStream}
                   onClick={() => {
                      const newState = toggleMicroPhone();
                      if(newState !== null){
@@ -90,6 +121,28 @@ function Meeting() {
          >
                      { isMicrophoneOn ? "Mute Microphone" : "Unmute Microphone"}
          </button>
+
+         {meetingPhase === "pre-join" && (
+             <button
+                disabled={isLoading}
+                onClick={handleJoinMeeting}
+             >
+               Join Meeting
+             </button>
+         )}
+
+         {meetingPhase === "active" && (
+            <div>
+               <h2>Active Meeting </h2>
+               <p>Room ID : {roomId}</p>
+               <button onClick={() => {
+                  stopMedia();
+                  navigate("/");
+               }}>
+                  Leave Meeting
+               </button>
+             </div>
+         )}
       </div>
     );
 }
